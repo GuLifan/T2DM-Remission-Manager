@@ -27,19 +27,19 @@ export function initialValues(patient: Patient, context: ClinicalContext, today:
   const recent = latestExaminations(context.examinations, today)
   const summary = examinationSummary(recent.map(e => e.data))
   return {
-    weight: '', height: patient.height_cm?.toString() ?? '', t2dm: '是', acute: Array.isArray(c.pending_pre_tasks) && c.pending_pre_tasks.includes('急性安全') ? '是' : '否', typeDoubt: Array.isArray(c.pending_pre_tasks) && c.pending_pre_tasks.includes('分型存疑') ? '是' : '否',
-    contextEnough: '', refused: '否', conclusion: '进入完整评估', tasks: '', recovery: '', evidence: '',
-    otherIntervention: String(c.intervention_other ?? ''), start: '启动', diagnosis: String(c.f013_diagnosis_basis ?? ''), willing: '是', reviewAccept: '是',
+    weight: '', height: patient.height_cm?.toString() ?? '', t2dm: '', acute: Array.isArray(c.pending_pre_tasks) && c.pending_pre_tasks.includes('急性安全') ? '是' : '', typeDoubt: Array.isArray(c.pending_pre_tasks) && c.pending_pre_tasks.includes('分型存疑') ? '是' : '',
+    contextEnough: '', refused: '', conclusion: '', tasks: '', recovery: '', evidence: '',
+    otherIntervention: String(c.intervention_other ?? ''), start: '', diagnosis: String(c.f013_diagnosis_basis ?? ''), willing: '', reviewAccept: '',
     stage: patient.current_state === 'ST20' ? '' : patient.current_state === 'ST31' ? '缓解诱导' : patient.current_state === 'ST32' ? '血糖稳定' : patient.stage ?? String(c.previous_stage ?? '血糖稳定'),
     goal: patient.stage_goal ?? String(c.f028_stage_goal ?? c.stage_goal ?? ''),
-    action: '继续当前阶段', executable: '可继续', stageIndicator: summary,
-    stopDecision: '否', stopExecution: '待核对', plannedStopDate: '', actualStopDate: '',
+    action: '', executable: '', stageIndicator: summary,
+    stopDecision: '', stopExecution: '待核对', plannedStopDate: '', actualStopDate: '',
     hasDrug: medicationState(meds, complete) === '待核实' ? '' : medicationState(meds, complete),
-    purpose: ({因高血糖: '高血糖治疗', 因器官获益: '器官获益', 因体重获益: '体重获益'} as Record<string, string>)[medicationStatus(meds, complete)] ?? '', onTreatment: '待确认', uncontrolled: '否', adjustment: '', endReason: '', nextDate: context.suggested_review_date ?? nextDate,
+    purpose: ({因高血糖: '高血糖治疗', 因器官获益: '器官获益', 因体重获益: '体重获益'} as Record<string, string>)[medicationStatus(meds, complete)] ?? '', onTreatment: '待确认', uncontrolled: '', adjustment: '', endReason: '', nextDate: context.suggested_review_date ?? nextDate,
     lifestyleDate: patient.lifestyle_start_date ?? '', surgeryDate: patient.surgery_date ?? '', restartReason: '',
-    diagnosisCredible: Array.isArray(c.pending_pre_tasks) && c.pending_pre_tasks.includes('分型存疑') ? '待复核' : '是', drugFree: context.drug_free_3m ?? drugFree,
-    hbaReliable: '待复核', completeness: '缺失', independent: '否', confirm: '', glucose: summary, glucoseDate: recent.map(e => e.data.report_end_date || e.data.test_date || '').sort().at(-1) ?? '',
-    medStatus: medicationStatus(meds, complete), glucoseState: '暂不能可靠解释', riskConfirmed: '否',
+    diagnosisCredible: Array.isArray(c.pending_pre_tasks) && c.pending_pre_tasks.includes('分型存疑') ? '待复核' : '', drugFree: context.drug_free_3m ?? drugFree,
+    hbaReliable: '', completeness: '', independent: '', confirm: '', glucose: summary, glucoseDate: recent.map(e => e.data.report_end_date || e.data.test_date || '').sort().at(-1) ?? '',
+    medStatus: medicationStatus(meds, complete), glucoseState: '', riskConfirmed: '',
     supplementReason: '', supplementEvidence: '', supplementChoice: '', medicationConfirmation: '',
     years: context.duration?.data.years?.toString() ?? '', months: context.duration?.data.months?.toString() ?? '', measuredOn: today,
   }

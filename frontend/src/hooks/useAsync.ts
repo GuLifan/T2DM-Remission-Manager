@@ -3,11 +3,9 @@
  * 所属层级：自定义 Hook（hooks）
  * 功能说明：统一处理"加载中 / 失败 / 成功"三种状态的数据获取。
  *
- * 为什么要统一：V0.1 各页面各自写 loading/error 处理，导致有的页面请求悬挂时不提示、
+ * 为什么要统一：早期版本 各页面各自写 loading/error 处理，导致有的页面请求悬挂时不提示、
  * 有的页面前端组件卸载后仍 setState。本 Hook 统一处理取消与错误文案。
  *
- * 修改历史：
- *   - 2026-09-20  v1.0  M5 初始实现
  */
 
 import { useCallback, useEffect, useState } from 'react'

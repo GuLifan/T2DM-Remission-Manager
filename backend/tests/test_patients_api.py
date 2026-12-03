@@ -10,14 +10,13 @@
     4. 事件流水接口可用（初始为空）；
     5. 建档写入审计日志。
 
-修改历史：
-    - 2026-09-20  v1.0  M2 初始实现
 """
 
 from __future__ import annotations
 
 import json
 from io import BytesIO
+from uuid import uuid4
 
 from openpyxl import Workbook
 from sqlalchemy import select
@@ -34,6 +33,43 @@ def _payload(mrn: str) -> dict:
         "birth_date": "1983-05-12",
         "medical_record_no": mrn,
     }
+
+
+def _v03(client, headers, patient_id: int, action: str, **payload):
+    """按 v0.3 契约调用临床接口（自动取最新修订号并携带幂等键）。"""
+    current = client.get(f"/api/patients/{patient_id}", headers=headers).json()
+    return client.post(
+        f"/api/patients/{patient_id}/clinical-v03/{action}",
+        headers=headers,
+        json={"input_schema_version": "v0.4", "request_id": uuid4().hex,
+              "expected_revision": current["clinical_revision"], **payload},
+    )
+
+
+def _begin_active_care(client, headers, patient_id: int) -> None:
+    """ST00 → ST10 → ST20（P01 + 预评估）。"""
+    r = _v03(client, headers, patient_id, "supplemental-decision", transition_id="P01",
+             doctor_confirmed=True, reason="条件改变，重新发起", evidence_summary="虚构资料复核")
+    assert r.status_code == 200, r.text
+    r = _v03(client, headers, patient_id, "pre-assessment",
+             f001_t2dm_established="是", f002_acute_unsafe="否", f003_type_doubt="否",
+             f004_treatment_context_sufficient="是", f005_refused="否", f061_conclusion="进入完整评估",
+             duration_years=None, duration_months=18)
+    assert r.status_code == 200, r.text
+
+
+def _start_management(client, headers, patient_id: int, *, weight: float = 70, height: float = 175) -> None:
+    """完成完整评估并形成初始方案（含测量快照）。"""
+    _begin_active_care(client, headers, patient_id)
+    context = client.get(f"/api/patients/{patient_id}/clinical-v04/context", headers=headers).json()
+    r = _v03(client, headers, patient_id, "full-assessment",
+             f018_weight=weight, f019_height=height, measured_on="2026-01-15", f026_start="启动",
+             f013_diagnosis_basis="虚构T2DM诊断经医生核对", f024_willing="是", f025_review_accept="是",
+             f027_stage="血糖稳定", f028_stage_goal="安全管理", f023_constraints=["无"],
+             f029_interventions=["结构化生活方式", "降糖治疗调整"], regimen_source_id=context["regimen"]["id"],
+             medication_review_complete=True, current_medication_confirmation="否", f016_medications=[],
+             examinations=[{"kind": "HbA1c", "value": 8.2, "unit": "%", "test_date": "2026-01-15"}])
+    assert r.status_code == 200, r.text
 
 
 def test_create_patient_starts_in_regular_care(client, doctor) -> None:
@@ -139,7 +175,8 @@ def test_csv_import_reports_each_row_and_requires_profile_completion(client, doc
     patients = client.get("/api/patients", headers=doctor["headers"]).json()
     imported = next(item for item in patients if item["medical_record_no"] == "MRN-IMPORT-CSV-1")
     assert imported["profile_complete"] is False
-    blocked = client.post(f"/api/patients/{imported['id']}/reopen", headers=doctor["headers"])
+    blocked = _v03(client, doctor["headers"], imported["id"], "supplemental-decision", transition_id="P01",
+                   doctor_confirmed=True, reason="条件改变，重新发起", evidence_summary="虚构资料复核")
     assert blocked.status_code == 422
     assert blocked.json()["code"] == "PROFILE_INCOMPLETE"
 
@@ -158,7 +195,8 @@ def test_csv_import_reports_each_row_and_requires_profile_completion(client, doc
     assert completed.status_code == 200, completed.text
     assert completed.json()["profile_complete"] is True
     assert completed.json()["birth_date"] == "1988-07-01"
-    assert client.post(f"/api/patients/{imported['id']}/reopen", headers=doctor["headers"]).status_code == 200
+    assert _v03(client, doctor["headers"], imported["id"], "supplemental-decision", transition_id="P01",
+                doctor_confirmed=True, reason="资料已完善", evidence_summary="虚构资料复核").status_code == 200
 
 
 def test_xlsx_import_and_measurement_bmi_snapshot(client, doctor) -> None:
@@ -187,21 +225,7 @@ def test_xlsx_import_and_measurement_bmi_snapshot(client, doctor) -> None:
     created = client.post(
         "/api/patients", json=_payload("MRN-MEASURE-1"), headers=doctor["headers"]
     ).json()
-    client.post(f"/api/patients/{created['id']}/reopen", headers=doctor["headers"])
-    pre = client.post(
-        f"/api/patients/{created['id']}/pre-assessment",
-        json={
-            "f001_t2dm_established": "是",
-            "f002_acute_unsafe": "否",
-            "f003_type_doubt": "否",
-            "f004_treatment_context_sufficient": "是",
-            "f005_refused": "否",
-            "f018_weight": 70,
-            "f019_height": 175,
-        },
-        headers=doctor["headers"],
-    )
-    assert pre.status_code == 200, pre.text
+    _start_management(client, doctor["headers"], created["id"])
     detail = client.get(f"/api/patients/{created['id']}", headers=doctor["headers"]).json()
     assert detail["height_cm"] == 175
     assert detail["weight_kg"] == 70
@@ -217,21 +241,7 @@ def test_admin_can_correct_height_with_audit_without_rewriting_history(
         "/api/patients", json=_payload("MRN-HEIGHT-ADMIN"), headers=doctor["headers"]
     ).json()
     patient_id = created["id"]
-    client.post(f"/api/patients/{patient_id}/reopen", headers=doctor["headers"])
-    pre = client.post(
-        f"/api/patients/{patient_id}/pre-assessment",
-        json={
-            "f001_t2dm_established": "是",
-            "f002_acute_unsafe": "否",
-            "f003_type_doubt": "否",
-            "f004_treatment_context_sufficient": "是",
-            "f005_refused": "否",
-            "f018_weight": 70,
-            "f019_height": 175,
-        },
-        headers=doctor["headers"],
-    )
-    assert pre.status_code == 200, pre.text
+    _start_management(client, doctor["headers"], patient_id)
 
     event = db_session.query(Event).filter(Event.patient_id == patient_id).order_by(Event.id.desc()).first()
     assert event is not None and event.payload is not None

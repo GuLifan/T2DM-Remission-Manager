@@ -2,7 +2,7 @@
 export function locateIssue(root: HTMLElement | null, message: string) {
   window.setTimeout(() => {
     if (!root) return
-    let target = root.querySelector<HTMLElement>('[data-invalid-date="true"] input, input:invalid, [aria-invalid="true"]')
+    let target = root.querySelector<HTMLElement>('[data-invalid-date="true"] input, [data-invalid-date="true"], input:invalid, [aria-invalid="true"], .input--invalid')
     const area = /检查|检测|HbA1c|判定资料/.test(message) ? '.examination-section' : /药物|用药|方案.*核对/.test(message) ? '.medication-section' : null
     if (!target && area) target = root.querySelector<HTMLElement>(`${area} input:not([readonly]), ${area} button`)
     if (!target) {
@@ -18,6 +18,9 @@ export function locateIssue(root: HTMLElement | null, message: string) {
         return title && message.includes(title)
       })
       target = label?.querySelector<HTMLElement>('input, select, textarea') ?? (label?.htmlFor ? document.getElementById(label.htmlFor) : null)
+    }
+    if (target && target.matches('input, select, textarea, button, [tabindex]') === false) {
+      target = target.querySelector<HTMLElement>('input, select, textarea, button') ?? target
     }
     if (target && !target.matches(':disabled')) {
       target.closest('details')?.setAttribute('open', '')

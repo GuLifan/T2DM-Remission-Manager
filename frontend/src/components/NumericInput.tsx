@@ -23,7 +23,7 @@ export default function NumericInput({ unit, onChange, ...props }: NumericInputP
         inputMode="decimal"
         onChange={(event) => onChange(event.target.value)}
       />
-      <span className="input-with-unit__suffix" aria-hidden="true">{unit}</span>
+      <span className="input-with-unit__suffix">{unit}</span>
     </div>
   )
 }

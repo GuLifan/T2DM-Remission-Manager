@@ -11,7 +11,7 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
-from app.models.clinical import _reject_exclusive_multiselect_conflict
+from app.models.validators import _reject_exclusive_multiselect_conflict
 
 YesNo = Literal["是", "否"]
 Stage = Literal["血糖稳定", "缓解诱导"]

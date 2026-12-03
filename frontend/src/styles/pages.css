@@ -4,8 +4,6 @@
  * 功能说明：页面级布局与业务区块样式。所有取值来自 tokens.css，
  *   禁止出现非 Token 的颜色、间距、圆角（UI.md 第 5 节反模式清单）。
  *
- * 修改历史：
- *   - 2026-09-20  v1.0  M5 初始实现
  */
 
 /* ===================== 页面骨架 ===================== */
@@ -386,7 +384,7 @@
   cursor: pointer;
 }
 
-/* 0.4.2：小屏导航占独立行，临床表单不再被固定侧栏挤压。 */
+/* 旧版：小屏导航占独立行，临床表单不再被固定侧栏挤压。 */
 .workspace-nav-toggle { display: none; }
 .confirm-dialog, .correction-form { max-height: 90dvh; overflow: auto; max-width: min(900px, calc(100vw - 24px)); }
 .correction-form { width: min(900px, calc(100vw - 24px)); }

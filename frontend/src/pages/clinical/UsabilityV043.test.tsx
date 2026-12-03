@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import DateControl from '../../components/DateControl'
 import type { Patient } from '../../types'
 import ClinicalPage from './ClinicalPage'
@@ -23,12 +23,16 @@ function setup(context=data(), result: Record<string,unknown>={tasks:[],output_t
   vi.stubGlobal('fetch',fetcher)
   return fetcher
 }
+beforeEach(()=>window.sessionStorage.clear())
 afterEach(()=>{vi.restoreAllMocks();vi.unstubAllGlobals()})
 
 it('底部提交漏填时居中提示，定位字段且保留草稿，无临床请求',async()=>{
   const fetcher=setup(),user=userEvent.setup()
   render(<ClinicalPage patient={p()} onUpdated={vi.fn()} />)
   await screen.findByText('沿用体重 80 kg')
+  for (const [group, label] of [['成人T2DM', '是'], ['急性不安全', '否'], ['分型疑点', '否'], ['患者拒绝', '否'], ['医生结论', '进入完整评估']] as const) {
+    await user.click(within(screen.getByRole('group', {name: group})).getByLabelText(label))
+  }
   await user.type(screen.getByLabelText('病程月'),'18')
   await user.click(screen.getByRole('button',{name:'保存预评估结论'}))
   const dialog=await screen.findByRole('dialog',{name:'请补全或核对本次资料'})
@@ -74,6 +78,8 @@ it('E4未通过结果在修订刷新重建表单后仍弹出，切换病例撤�
   function Harness(){const [patient,setPatient]=useState(p('ST50'));return <><button onClick={()=>setPatient({...p('ST50'),id:304})}>切换独立病例</button><ClinicalPage patient={patient} onUpdated={()=>setPatient(v=>({...v,clinical_revision:5}))} /></>}
   const user=userEvent.setup();render(<Harness />)
   await user.click(await screen.findByLabelText('作为本次缓解判定检查'))
+  await user.click(within(screen.getByRole('group',{name:'既往诊断可信'})).getByLabelText('是'))
+  await user.click(within(screen.getByRole('group',{name:'停药满3个月'})).getByLabelText('是'))
   await user.click(within(screen.getByRole('group',{name:'HbA1c可解释'})).getByLabelText('是'))
   await user.click(screen.getByRole('button',{name:'核对客观条件'}))
   await user.click(within(await screen.findByRole('dialog',{name:'核对客观条件'})).getByRole('button',{name:'核对客观条件'}))

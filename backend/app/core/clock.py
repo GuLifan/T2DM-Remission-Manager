@@ -13,8 +13,6 @@
     - SystemClock：真实时钟。
     - FrozenClock：测试用冻结时钟。
 
-修改历史：
-    - 2026-09-20  v1.0  M1 初始实现
 """
 
 from __future__ import annotations

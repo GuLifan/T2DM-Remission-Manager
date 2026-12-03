@@ -8,8 +8,6 @@
     - xlsx 以 read_only + data_only 打开；
     - 文件大小与扩展名由接口层先行限制。
 
-修改历史：
-    - 2026-09-24  v1.0  第二轮第二批新增
 """
 
 from __future__ import annotations

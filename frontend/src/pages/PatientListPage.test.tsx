@@ -3,11 +3,10 @@
  * 所属层级：页面测试（pages）
  * 功能说明：验证患者列表使用后端状态表显示当前环节，而不是误用主动管理阶段字段。
  *
- * 修改历史：
- *   - 2026-09-24  v1.0  浏览器走查回归：ST40/ST50/ST60 不得显示为常规管理
  */
 
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -34,7 +33,7 @@ describe('PatientListPage 当前环节', () => {
     vi.stubGlobal('fetch',fetchMock)
     const open=vi.fn()
     const user=userEvent.setup()
-    render(<PatientListPage currentUser={{id:1,username:'new',display_name:'新医生',role:'doctor',is_test_account:true,simulated_date:null}} onOpenPatient={open} onLogout={vi.fn()} />)
+    render(<MemoryRouter><PatientListPage currentUser={{id:1,username:'new',display_name:'新医生',role:'doctor',is_test_account:true,simulated_date:null}} onOpenPatient={open} onLogout={vi.fn()} /></MemoryRouter>)
     expect(await screen.findByText('暂无病例，请新建患者。')).toBeInTheDocument()
     expect(screen.queryByLabelText('新病例场景')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button',{name:'新建患者'}))
@@ -96,7 +95,7 @@ describe('PatientListPage 当前环节', () => {
     )
 
     render(
-      <PatientListPage
+      <MemoryRouter><PatientListPage
         currentUser={{
           id: 3,
           username: 'admin',
@@ -107,7 +106,7 @@ describe('PatientListPage 当前环节', () => {
         }}
         onOpenPatient={vi.fn()}
         onLogout={vi.fn()}
-      />,
+      /></MemoryRouter>,
     )
 
     expect(await screen.findByText('缓解判定')).toBeInTheDocument()
@@ -164,11 +163,11 @@ describe('PatientListPage 当前环节', () => {
       }),
     )
     render(
-      <PatientListPage
+      <MemoryRouter><PatientListPage
         currentUser={{ id: 3, username: 'admin', display_name: '管理员', role: 'admin', is_test_account: false, simulated_date: null }}
         onOpenPatient={vi.fn()}
         onLogout={vi.fn()}
-      />,
+      /></MemoryRouter>,
     )
 
     await screen.findByText('逾期患者')

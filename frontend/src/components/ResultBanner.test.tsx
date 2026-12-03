@@ -3,8 +3,6 @@
  * 所属层级：组件测试（components）
  * 功能说明：验证结论提示区按语义着色，且空文案不渲染（避免出现空白提示块）。
  *
- * 修改历史：
- *   - 2026-09-20  v1.0  M1 初始实现
  */
 
 import { render, screen } from '@testing-library/react'

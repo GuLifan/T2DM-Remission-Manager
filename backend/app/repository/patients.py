@@ -4,9 +4,6 @@
 功能说明：患者档案的数据访问。建档即进入"常规糖尿病综合管理"（ST00）。
 
 事务约定：只 add/flush，不 commit（由接口层统一提交）。
-
-修改历史：
-    - 2026-09-20  v1.0  M2 初始实现
 """
 
 from __future__ import annotations
@@ -14,7 +11,8 @@ from __future__ import annotations
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.domain.transitions import validate_transition
+from app.core.exceptions import BusinessRuleError
+from app.domain.clinical_v03 import TRANSITIONS_BY_ID, require_transition
 from app.models.patient import Patient
 
 # 初始状态：常规糖尿病综合管理
@@ -48,6 +46,7 @@ def create_patient(
         profile_complete=profile_complete,
         is_test_patient=is_test_patient,
         current_state=INITIAL_STATE,
+        clinical_contract_version="v0.3",
     )
     db.add(patient)
     db.flush()
@@ -115,10 +114,10 @@ def apply_outcome(
     """把一次决策的结果落到患者档案上。
 
     为什么集中在这里：
-        1. 状态跳转必须再经状态机校验（服务层已校验过一次，这里是第二道防线，
+        1. 状态跳转必须再经契约校验（服务层已校验过一次，这里是第二道防线，
            防止将来有人绕过服务层直接改状态）；
         2. 阶段、目标、复评日期、时间锚点等字段的更新统一走本函数，
-           避免各接口各写一套而产生字段漂移（V0.1 的 F053 状态漂移就是这类问题）。
+           避免各接口各写一套而产生字段漂移。
 
     参数:
         db (Session): 数据库会话（不在此提交，由接口层统一提交）。
@@ -128,22 +127,16 @@ def apply_outcome(
             last_med_stop_date、earliest_judge_date、has_glucose_lowering_drug 等）。
             **显式传入 None 表示把该字段清空**，这与会话细节一致。
     """
-    if transition_ids is None:
-        # 旧契约独立保留，v0.3补充出口不通过旧表自动开放。
-        validate_transition(patient.current_state, target_state)
-    else:
-        from app.domain.clinical_v03 import TRANSITIONS_BY_ID, require_transition
-
-        cursor = patient.current_state
-        for transition_id in transition_ids:
-            item = TRANSITIONS_BY_ID.get(transition_id)
-            next_state = item.target if item else ""
-            require_transition(transition_id, cursor, next_state)
-            cursor = next_state
-        if not transition_ids or cursor != target_state:
-            from app.core.exceptions import BusinessRuleError
-
-            raise BusinessRuleError("本次流程核对不一致，请刷新后重试。", code="V03_TRANSITION_MISMATCH")
+    if not transition_ids:
+        raise BusinessRuleError("本次流程核对不一致，请刷新后重试。", code="V03_TRANSITION_MISMATCH")
+    cursor = patient.current_state
+    for transition_id in transition_ids:
+        item = TRANSITIONS_BY_ID.get(transition_id)
+        next_state = item.target if item else ""
+        require_transition(transition_id, cursor, next_state)
+        cursor = next_state
+    if cursor != target_state:
+        raise BusinessRuleError("本次流程核对不一致，请刷新后重试。", code="V03_TRANSITION_MISMATCH")
     # 显式标记一次业务版本：SQLAlchemy生成WHERE旧版本的条件UPDATE，
     # 同值决定也不能跳过UPDATE；并发另一会话已推进时flush抛StaleDataError。
     patient.clinical_revision += 1

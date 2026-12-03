@@ -19,7 +19,7 @@ def manifest(release):
     tool.write_json(
         release / "release-manifest.json",
         {
-            "version": "0.4.3",
+            "version": "v1.0-Alpha",
             "files": {
                 p.relative_to(release).as_posix(): tool.digest(p)
                 for p in release.rglob("*")
@@ -33,21 +33,21 @@ def manifest(release):
 def tree(tmp_path, request, monkeypatch):
     monkeypatch.delenv("ETMMS_DATA_DIR", raising=False)
     monkeypatch.delenv("ETMMS_DB_FILENAME", raising=False)
-    old, release = tmp_path / "ETMMS-live", tmp_path / "ETMMS-v0.4.3"
-    for folder, version in [(old, "0.4.2"), (release, "0.4.3")]:
+    old, release = tmp_path / "ETMMS-live", tmp_path / "ETMMS-v1.0-Alpha"
+    for folder, version in [(old, "旧版"), (release, "v1.0-Alpha")]:
         (folder / "backend/app").mkdir(parents=True)
-        (folder / "backend/app/__init__.py").write_text(f'__version__="{version}"\n')
-        (folder / "backend/pyproject.toml").write_text('[project]\nrequires-python=">=3.13"\ndependencies=[]\n')
-        (folder / "start.sh").write_text("#!/bin/bash\n")
+        (folder / "backend/app/__init__.py").write_text(f'__version__="{version}"\n', encoding="utf-8")
+        (folder / "backend/pyproject.toml").write_text('[project]\nrequires-python=">=3.13"\ndependencies=[]\n', encoding="utf-8")
+        (folder / "start.sh").write_text("#!/bin/bash\n", encoding="utf-8")
         (folder / "frontend/dist").mkdir(parents=True)
-        (folder / "frontend/dist/index.html").write_text(version)
+        (folder / "frontend/dist/index.html").write_text(version, encoding="utf-8")
         (folder / "resources/evidence").mkdir(parents=True)
-        (folder / "resources/evidence/README.md").write_text(version)
-    (old / "frontend/dist/obsolete.js").write_text("obsolete asset")
-    (old / "old-update.md").write_text("old release guide")
+        (folder / "resources/evidence/README.md").write_text(version, encoding="utf-8")
+    (old / "frontend/dist/obsolete.js").write_text("obsolete asset", encoding="utf-8")
+    (old / "old-update.md").write_text("old release guide", encoding="utf-8")
     (old / "resources/evidence/original.pdf").write_bytes(b"private-original")
     (old / "backend/.venv/bin").mkdir(parents=True)
-    (old / "backend/.venv/bin/python").write_text("installed environment sentinel")
+    (old / "backend/.venv/bin/python").write_text("installed environment sentinel", encoding="utf-8")
     data = tmp_path / "external-data" if request.param else old / "data/runtime"
     data.mkdir(parents=True)
     (data / "secret.key").write_bytes(b"isolated-verification-key")
@@ -57,7 +57,7 @@ def tree(tmp_path, request, monkeypatch):
         db.execute("CREATE TABLE facts(value TEXT)")
         db.execute("INSERT INTO facts VALUES('before')")
     db.close()
-    (old / "backend/.env").write_text(f"ETMMS_DATA_DIR={data.as_posix()}\nETMMS_DEMO_MODE=true\n")
+    (old / "backend/.env").write_text(f"ETMMS_DATA_DIR={data.as_posix()}\nETMMS_DEMO_MODE=true\n", encoding="utf-8")
     manifest(release)
     return old, release, data
 
@@ -68,9 +68,9 @@ def test_full_replacement_removes_old_files_and_preserves_runtime_and_later_reco
     assert tool.replace(old, release, port=0, dry_run=True) is None
     assert not (old.parent / ".etmms-backups").exists()
     backup = tool.replace(old, release, port=0)
-    assert tool.version(old) == "0.4.3"
+    assert tool.version(old) == "v1.0-Alpha"
     assert not (old / "old-update.md").exists() and not (old / "frontend/dist/obsolete.js").exists()
-    assert (old / "resources/evidence/README.md").read_text() == "0.4.3"
+    assert (old / "resources/evidence/README.md").read_text() == "v1.0-Alpha"
     assert (old / "resources/evidence/original.pdf").read_bytes() == b"private-original"
     assert tool.runtime_info(old)["hashes"] == original
     assert (old / "backend/.venv/bin/python").read_text() == "installed environment sentinel"
@@ -79,7 +79,7 @@ def test_full_replacement_removes_old_files_and_preserves_runtime_and_later_reco
     db.close()
     current = tool.runtime_info(old)["hashes"]
     tool.rollback(old, backup, port=0)
-    assert tool.version(old) == "0.4.2" and (old / "old-update.md").exists()
+    assert tool.version(old) == "旧版" and (old / "old-update.md").exists()
     assert tool.runtime_info(old)["hashes"] == current
     with sqlite3.connect(data / "etmms.db") as db:
         assert db.execute("SELECT COUNT(*) FROM facts").fetchone()[0] == 2
@@ -88,15 +88,15 @@ def test_full_replacement_removes_old_files_and_preserves_runtime_and_later_reco
 
 def test_tampered_release_rejected(tree):
     old, release, _ = tree
-    (release / "start.sh").write_text("changed")
+    (release / "start.sh").write_text("changed", encoding="utf-8")
     with pytest.raises(tool.ReplacementError, match="hash mismatch"):
         tool.replace(old, release, port=0)
-    assert tool.version(old) == "0.4.2"
+    assert tool.version(old) == "旧版"
 
 
 def test_extra_release_file_rejected(tree):
     old, release, _ = tree
-    (release / "unlisted.txt").write_text("extra")
+    (release / "unlisted.txt").write_text("extra", encoding="utf-8")
     with pytest.raises(tool.ReplacementError, match="Unexpected"):
         tool.replace(old, release, port=0)
 
@@ -110,7 +110,7 @@ def test_contained_release_rejected(tree):
 def test_dependency_change_rejected(tree):
     old, release, _ = tree
     (release / "backend/pyproject.toml").write_text(
-        '[project]\nrequires-python=">=3.13"\ndependencies=["new-library"]\n'
+        '[project]\nrequires-python=">=3.13"\ndependencies=["new-library"]\n', encoding="utf-8"
     )
     manifest(release)
     with pytest.raises(tool.ReplacementError, match="dependency mismatch"):
@@ -154,13 +154,13 @@ def test_switch_failure_restores_original_directory(tree, monkeypatch):
     monkeypatch.setattr(Path, "rename", fail_switch)
     with pytest.raises(OSError, match="injected"):
         tool.replace(old, release, port=0)
-    assert tool.version(old) == "0.4.2" and (old / "old-update.md").exists()
+    assert tool.version(old) == "旧版" and (old / "old-update.md").exists()
 
 
 def test_modified_current_code_blocks_rollback(tree):
     old, release, _ = tree
     backup = tool.replace(old, release, port=0)
-    (old / "start.sh").write_text("manual change")
+    (old / "start.sh").write_text("manual change", encoding="utf-8")
     with pytest.raises(tool.ReplacementError, match="Code changed"):
         tool.rollback(old, backup, port=0)
 

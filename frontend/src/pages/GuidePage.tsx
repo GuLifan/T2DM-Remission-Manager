@@ -1,6 +1,9 @@
+import { useNavigate } from 'react-router-dom'
+
 /** 医师使用指南。临床规则与医生确认步骤保持原约定。 */
 export default function GuidePage() {
-  return <main className="page demo-page"><a href="/" className="btn btn--text">返回患者工作台</a>
+  const navigate = useNavigate()
+  return <main className="page demo-page"><button type="button" className="btn btn--text" onClick={() => navigate('/')}>返回患者工作台</button>
     <h1>ETMMS 使用指南</h1><p>系统用于辅助记录、计算与提醒，医学决定由医生作出。</p>
     <section className="card stack"><h2>账号与建档</h2><ol>
       <li>向管理员领取一次性邀请码，注册个人账号并登录。</li>

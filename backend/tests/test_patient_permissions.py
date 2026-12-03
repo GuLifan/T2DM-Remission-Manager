@@ -74,7 +74,12 @@ def test_all_accounts_can_read_but_non_owner_cannot_write(client, doctor) -> Non
     assert detail.status_code == 200
     assert detail.json()["can_edit"] is False
 
-    blocked = client.post(f"/api/patients/{created['id']}/reopen", headers=other["headers"])
+    blocked = client.post(
+        f"/api/patients/{created['id']}/clinical-v03/supplemental-decision",
+        headers=other["headers"],
+        json={"clinical_contract_version": "v0.3", "request_id": "perm-readonly", "expected_revision": client.get(f"/api/patients/{created['id']}", headers=other["headers"]).json()["clinical_revision"],
+              "transition_id": "P01", "doctor_confirmed": True, "reason": "权限核对", "evidence_summary": "虚构资料复核"},
+    )
     assert blocked.status_code == 403
     assert blocked.json() == {
         "detail": "您的账户暂无权限编辑此条记录",
@@ -125,10 +130,16 @@ def test_admin_transfer_is_audited_and_flips_doctor_permissions(
     assert old_view.json()["can_edit"] is False
     assert new_view.json()["can_edit"] is True
     assert client.post(
-        f"/api/patients/{created['id']}/reopen", headers=original["headers"]
+        f"/api/patients/{created['id']}/clinical-v03/supplemental-decision",
+        headers=original["headers"],
+        json={"clinical_contract_version": "v0.3", "request_id": "perm-old-owner", "expected_revision": client.get(f"/api/patients/{created['id']}", headers=original["headers"]).json()["clinical_revision"],
+              "transition_id": "P01", "doctor_confirmed": True, "reason": "权限核对", "evidence_summary": "虚构资料复核"},
     ).status_code == 403
     assert client.post(
-        f"/api/patients/{created['id']}/reopen", headers=new_owner["headers"]
+        f"/api/patients/{created['id']}/clinical-v03/supplemental-decision",
+        headers=new_owner["headers"],
+        json={"clinical_contract_version": "v0.3", "request_id": "perm-new-owner", "expected_revision": client.get(f"/api/patients/{created['id']}", headers=new_owner["headers"]).json()["clinical_revision"],
+              "transition_id": "P01", "doctor_confirmed": True, "reason": "权限核对", "evidence_summary": "虚构资料复核"},
     ).status_code == 200
 
     db_session.expire_all()

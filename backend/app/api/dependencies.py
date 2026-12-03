@@ -3,8 +3,6 @@
 所属层级：接口层（api）
 功能说明：FastAPI 依赖——从请求头解析会话令牌并返回当前账号。
 
-修改历史：
-    - 2026-09-20  v1.0  M2 初始实现
 """
 
 from __future__ import annotations

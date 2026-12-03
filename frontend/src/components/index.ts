@@ -3,8 +3,6 @@
  * 所属层级：通用组件（components）
  * 功能说明：组件库统一出口，页面按需引入，避免深层相对路径。
  *
- * 修改历史：
- *   - 2026-09-20  v1.0  M1 初始实现
  */
 
 export { default as ActionBar } from './ActionBar'
@@ -24,9 +22,7 @@ export { default as PermissionNotice } from './PermissionNotice'
 export { default as DateControl } from './DateControl'
 export { default as DateInput } from './DateInput'
 export { default as FooterBar } from './FooterBar'
-export { default as MultiSelectWithOther } from './MultiSelectWithOther'
 export { default as NumericInput } from './NumericInput'
-export { default as SelectWithOther } from './SelectWithOther'
 export { default as YearMonthInput } from './YearMonthInput'
 export { default as ResultBanner } from './ResultBanner'
 export { default as SettingsRow } from './SettingsRow'

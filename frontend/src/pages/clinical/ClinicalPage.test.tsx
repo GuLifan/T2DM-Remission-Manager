@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Patient } from '../../types'
 import ClinicalPage from './ClinicalPage'
 import MedicationEditor from './MedicationEditor'
@@ -37,6 +37,7 @@ function mockFetch() {
   vi.stubGlobal('fetch', fetcher); return fetcher
 }
 describe('v0.4临床交互', () => {
+  beforeEach(() => window.sessionStorage.clear())
   afterEach(() => {vi.restoreAllMocks(); vi.unstubAllGlobals()})
   it('沿用原测量引用，A04留空，由本次医生选择后保存', async () => {
     const fetcher = mockFetch(); const updated = vi.fn(); const user = userEvent.setup()
@@ -45,6 +46,9 @@ describe('v0.4临床交互', () => {
     const contextGroup = screen.getByRole('group', {name: '治疗背景充分'})
     expect(within(contextGroup).getAllByRole('radio').every(r => !(r as HTMLInputElement).checked)).toBe(true)
     await user.click(within(contextGroup).getByLabelText('是'))
+    for (const [group, label] of [['成人T2DM', '是'], ['急性不安全', '否'], ['分型疑点', '否'], ['患者拒绝', '否'], ['医生结论', '进入完整评估']] as const) {
+      await user.click(within(screen.getByRole('group', {name: group})).getByLabelText(label))
+    }
     await user.type(screen.getByLabelText('病程月'), '18')
     await user.click(screen.getByRole('button', {name: '保存预评估结论'}))
     const dialog = await screen.findByRole('dialog', {name: '保存预评估结论'})

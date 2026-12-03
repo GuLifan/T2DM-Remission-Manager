@@ -8,8 +8,6 @@
     - PDF 分块不跨页，Markdown 分块不跨一级章节。
     - 原始文件绝对路径不入库，避免泄露本机目录结构。
 
-修改历史：
-    - 2026-09-24  v1.0  M6-A 初始实现
 """
 
 from __future__ import annotations

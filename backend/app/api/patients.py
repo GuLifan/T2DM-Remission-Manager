@@ -3,10 +3,8 @@
 所属层级：接口层（api）
 功能说明：患者档案接口——建档、列表、详情、事件流水（分页）。
 
-临床流程的推进（预评估及之后）在 M4 接入，本文件只处理档案本身。
+本文件只处理患者档案本身；临床流程由临床接口承担。
 
-修改历史：
-    - 2026-09-20  v1.0  M2 初始实现
 """
 
 from __future__ import annotations
@@ -20,16 +18,12 @@ from app.api.dependencies import get_current_user
 from app.api.flow_common import (
     get_patient_or_404,
     patient_out,
-    record_outcome,
     require_admin,
     require_patient_write_access,
-    require_profile_complete,
 )
 from app.config import get_settings
 from app.core.exceptions import BusinessRuleError, ConflictError, NotFoundError
 from app.core.test_mode import test_capability_enabled
-from app.domain import templates
-from app.domain.states import ST00, ST10
 from app.models.schemas import (
     EventOut,
     EventPage,
@@ -373,37 +367,3 @@ def list_events(
     total = events_repo.count_events(db, patient_id)
     items = [EventOut.model_validate(item) for item in events_repo.list_events(db, patient_id, limit=limit, offset=offset)]
     return EventPage(total=total, items=items)
-
-
-@router.post("/{patient_id}/reopen", response_model=PatientOut)
-def reopen_pre_assessment(
-    patient_id: int,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-) -> PatientOut:
-    """从常规糖尿病综合管理重新发起 60 秒预评估（ST00 → ST10）。
-
-    为什么需要：锁定稿§11 规定"条件或意愿改变时可重新发起预评估"，
-    这是常规管理状态的合法出口；不构成新增临床节点。
-    """
-    patient = patients_repo.get_patient(db, patient_id)
-    if patient is None:
-        raise NotFoundError("未找到该患者档案。")
-    require_profile_complete(patient)
-    if patient.current_state != ST00:
-        raise BusinessRuleError(
-            "只有处于常规糖尿病综合管理的患者才能重新发起预评估。", code="WRONG_STATE"
-        )
-    source_state = patient.current_state
-    record_outcome(
-        db,
-        patient=patient,
-        operator=current_user,
-        source_state=source_state,
-        target_state=ST10,
-        rule_id="REOPEN",
-        template_id="SYS-ST00-REOPEN",
-        output_text=templates.render("SYS-ST00-REOPEN"),
-        payload=None,
-    )
-    return patient_out(db, patient, current_user)

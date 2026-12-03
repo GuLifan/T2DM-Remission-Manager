@@ -8,8 +8,6 @@
  *   2. 提交前就地校验（密码不足 8 位不发起请求）；
  *   3. 创建成功后写入会话令牌。
  *
- * 修改历史：
- *   - 2026-09-20  v1.0  M5 初始实现
  */
 
 import { render, screen, waitFor } from '@testing-library/react'

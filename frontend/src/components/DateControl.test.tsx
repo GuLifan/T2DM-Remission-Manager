@@ -3,8 +3,6 @@
  * 所属层级：组件测试
  * 功能说明：验证当前日期只读展示、模拟日期保存与恢复入口。
  *
- * 修改历史：
- *   - 2026-09-24  v1.0  第一批测试日期模拟
  */
 
 import { render, screen, waitFor } from '@testing-library/react'

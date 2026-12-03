@@ -1,4 +1,4 @@
-"""M6-A 依据材料导入、分块与本地检索测试。"""
+"""依据材料导入、分块与本地检索测试。"""
 
 from __future__ import annotations
 

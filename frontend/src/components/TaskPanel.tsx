@@ -6,8 +6,6 @@
  * 设计依据：`UI.md` 1.3–1.5。任务面板常驻内容区顶部，并使用
  * `--etmms-text-task-title`，不得与二级决策卡片同权。
  *
- * 修改历史：
- *   - 2026-09-24  v1.0  第一批测试可用性补齐既有 UI 门禁
  */
 
 interface TaskPanelProps {

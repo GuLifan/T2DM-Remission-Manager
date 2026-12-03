@@ -336,7 +336,7 @@ def test_optimistic_revision_and_stale_outcome_rollback(client, doctor, db_sessi
         with pytest.raises(ConflictError):
             require_revision(item, revision)
         with pytest.raises(ConflictError) as exc:
-            record_outcome(other, patient=stale, operator=other.get(User, user.id), source_state="ST00", target_state="ST10", rule_id="SYS-REOPEN", template_id=None, output_text="重新发起", request_id="stale-test")
+            record_outcome(other, patient=stale, operator=other.get(User, user.id), source_state="ST00", target_state="ST10", rule_id="SYS-REOPEN", template_id=None, output_text="重新发起", request_id="stale-test", clinical_contract_version="v0.3", transition_ids=["P01"], expected_revision=revision)
         assert exc.value.code == "STALE_PATIENT"
         assert other.scalar(select(Event).where(Event.patient_id == item.id)) is None
         assert other.scalar(select(AuditLog).where(AuditLog.target_id == item.id, AuditLog.action == "event_write")) is None

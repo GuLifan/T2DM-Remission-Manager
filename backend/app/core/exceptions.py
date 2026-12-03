@@ -11,8 +11,6 @@
     - AuthError：未登录或凭据无效（HTTP 401）。
     - ConflictError：状态冲突或重复提交（HTTP 409）。
 
-修改历史：
-    - 2026-09-20  v1.0  M1 初始实现
 """
 
 from __future__ import annotations

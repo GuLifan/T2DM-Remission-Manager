@@ -5,8 +5,6 @@
 
 事务约定：除只读查询外，本模块只 add/delete/flush，不 commit；调用者负责事务。
 
-修改历史：
-    - 2026-09-24  v1.0  M6-A 初始实现
 """
 
 from __future__ import annotations

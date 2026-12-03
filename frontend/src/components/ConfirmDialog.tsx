@@ -4,9 +4,9 @@
  * 功能说明：不可逆操作的二次确认对话框（UI.md 8.1 第 2 条）。
  *   确认按钮文案必须写明后果（如"结束主动管理"），禁止"确定"。
  *
- * 修改历史：
- *   - 2026-09-20  v1.0  M1 初始实现
  */
+
+import { useId } from 'react'
 
 import { useModalFocus } from '../hooks/useModalFocus'
 
@@ -41,13 +41,14 @@ export default function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const panel = useModalFocus(open, onCancel)
+  const descriptionId = useId()
 
   if (!open) return null
   return (
     <div className="confirm-dialog__scrim" role="presentation">
-      <div ref={panel} className="confirm-dialog" role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={panel} className="confirm-dialog" role="dialog" aria-modal="true" aria-label={title} aria-describedby={descriptionId}>
         <span className="confirm-dialog__title">{title}</span>
-        <p style={{whiteSpace: 'pre-line'}}>{description}</p>
+        <p id={descriptionId} style={{whiteSpace: 'pre-line'}}>{description}</p>
         <div className="confirm-dialog__actions">
           <button type="button" className="btn btn--text" onClick={onCancel}>
             {cancelLabel}

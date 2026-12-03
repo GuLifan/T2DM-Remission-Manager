@@ -5,14 +5,12 @@
 
 为什么必须钳位到目标月最后一天：临床上的"满 3 个月/满 6 个月"按日历月理解。
 若起算日是某月 31 日而目标月只有 30 天，直接顺延会人为推迟判定日期，
-钳位到目标月末更符合"满整月"的临床直觉（`_SPEC/06` Q001 裁决）。
+钳位到目标月末更符合"满整月"的临床直觉。
 
 主要函数：
     - add_months_clamped()：日历月加法（月末钳位）。
     - compute_earliest_judge_date()：按时间锚点计算最早可判定日期（F040）。
 
-修改历史：
-    - 2026-09-20  v1.0  M3 初始实现（自 V0.1 继承算法，补充锚点组合计算）
 """
 
 from __future__ import annotations
@@ -20,7 +18,7 @@ from __future__ import annotations
 import calendar
 from datetime import date
 
-# 时间锚点的月数（锁定稿§8 与 `_SPEC/06` Q001）
+# 时间锚点的月数
 DRUG_FREE_MONTHS = 3
 LIFESTYLE_MONTHS = 6
 SURGERY_MONTHS = 3

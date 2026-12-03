@@ -16,6 +16,33 @@ import { latestExaminations, medicationState, medicationStatus } from './types'
 import NoticeDialog from '../../components/NoticeDialog'
 import { locateIssue } from './issueFocus'
 
+
+const DRAFT_PREFIX = 'etmms.draft.'
+
+function draftKey(patientId: number, state: string): string {
+  return `${DRAFT_PREFIX}${patientId}.${state}`
+}
+
+/** 读取本标签页草稿；资料版本变化时不复用旧草稿。 */
+function readDraft(patientId: number, state: string, revision: number): Record<string, unknown> | null {
+  try {
+    const raw = window.sessionStorage.getItem(draftKey(patientId, state))
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Record<string, unknown>
+    return parsed && parsed.revision === revision ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function clearDraft(patientId: number, state: string): void {
+  try {
+    window.sessionStorage.removeItem(draftKey(patientId, state))
+  } catch {
+    // 浏览器禁用作息存储时不影响主流程
+  }
+}
+
 interface Props { patient: Patient; onUpdated: () => void }
 const actualInterventions = ['结构化生活方式', '代谢手术', '其他']
 
@@ -29,6 +56,13 @@ export default function ClinicalPage({patient, onUpdated}: Props) {
   // 提交结果属于病例/日期上下文，而不是会随修订号重建的草稿组件。
   const [notice, setNotice] = useState<{message: string; open: boolean} | null>(null)
   useEffect(() => {setNotice(null)}, [patient.id, clock.data?.effective_date])
+  // 刷新资料失败时必须解除“等待新版本”的加载态，否则界面会永久停在更新提示上。
+  useEffect(() => {
+    if (data.error && lastOwnRevision.current !== null) {
+      lastOwnRevision.current = null
+      ownObjective.current = false
+    }
+  }, [data.error])
   if (!data.data || !clock.data) return <>{data.error || clock.error ? <ErrorBanner message={data.error || clock.error} action={<button className="btn btn--outlined" onClick={() => {data.reload(); clock.reload()}}>重新加载资料</button>} /> : <LoadingBlock message="正在读取病例资料…" />}</>
   // 普通保存后等待病例状态与资料同时刷新，避免短暂展示旧方案并覆盖新输入。
   // 同次E4客观核对保持表单，以便继续独立确认。
@@ -61,29 +95,39 @@ export default function ClinicalPage({patient, onUpdated}: Props) {
 function ClinicalForm({patient, context, today, onCommitted}: {
   patient: Patient; context: ClinicalContext; today: string; onCommitted: (objective: boolean, revision: number, response?: ClinicalV03Result) => void
 }) {
-  const [v, setV] = useState(() => initialValues(patient, context, today))
+  const restored = useRef(readDraft(patient.id, patient.current_state, context.patient_revision)).current
+  const pick = <T,>(key: string, fallback: T): T => {
+    const value = restored?.[key]
+    return value === undefined || value === null ? fallback : (value as T)
+  }
+  const [v, setV] = useState(() => {
+    const base = initialValues(patient, context, today)
+    const saved = restored?.v
+    return saved && typeof saved === 'object' ? {...base, ...(saved as Record<string, string>)} : base
+  })
   const set = (key: string) => (value: string) => setV(current => ({...current, [key]: value}))
-  const [holds, setHolds] = useState<string[]>([])
-  const [interventions, setInterventions] = useState<string[]>(() => {
+  const [holds, setHolds] = useState<string[]>(() => pick('holds', []))
+  const previousInterventions = (() => {
     const previous = context.carried.f029_interventions
     return Array.isArray(previous) ? previous : patient.interventions?.split('、') ?? []
-  })
-  const [anchors, setAnchors] = useState<string[]>(patient.applicable_interventions ?? [])
-  const [safety, setSafety] = useState<string[]>(['无'])
-  const [changes, setChanges] = useState<string[]>(['无'])
-  const [risks, setRisks] = useState<string[]>(['无'])
-  const [constraints, setConstraints] = useState<string[]>(Array.isArray(context.carried.f023_constraints) ? context.carried.f023_constraints : [])
-  const [medications, setMedications] = useState<Medication[]>(context.regimen?.data.medications ?? [])
-  const [complete, setComplete] = useState(context.regimen?.data.complete ?? false)
-  const [noMedicationConfirmed, setNoMedicationConfirmed] = useState(false)
-  const [reconciled, setReconciled] = useState(false)
+  })()
+  const [interventions, setInterventions] = useState<string[]>(() => pick('interventions', previousInterventions))
+  const [anchors, setAnchors] = useState<string[]>(() => pick('anchors', patient.applicable_interventions ?? []))
+  const [safety, setSafety] = useState<string[]>(() => pick('safety', ['无']))
+  const [changes, setChanges] = useState<string[]>(() => pick('changes', ['无']))
+  const [risks, setRisks] = useState<string[]>(() => pick('risks', ['无']))
+  const [constraints, setConstraints] = useState<string[]>(() => pick('constraints', Array.isArray(context.carried.f023_constraints) ? context.carried.f023_constraints : []))
+  const [medications, setMedications] = useState<Medication[]>(() => pick('medications', context.regimen?.data.medications ?? []))
+  const [complete, setComplete] = useState<boolean>(() => pick('complete', context.regimen?.data.complete ?? false))
+  const [noMedicationConfirmed, setNoMedicationConfirmed] = useState<boolean>(() => pick('noMedicationConfirmed', false))
+  const [reconciled, setReconciled] = useState<boolean>(() => pick('reconciled', false))
   const inheritedDrug = medicationState(context.regimen?.data.medications ?? [], context.regimen?.data.complete ?? false)
   const inheritedFact = inheritedDrug === '待核实' ? null : inheritedDrug === '是'
   const medicationMismatch = Boolean(context.regimen && ['ST31','ST32','ST40','ST50','ST60'].includes(patient.current_state) && inheritedFact !== patient.has_glucose_lowering_drug)
-  const [measurementMode, setMeasurementMode] = useState(context.measurement ? 'reference' : 'new')
-  const [examinations, setExaminations] = useState<Examination[]>([])
-  const [examIds, setExamIds] = useState<number[]>(latestExaminations(context.examinations, today).map(e => e.id))
-  const [judgeKey, setJudgeKey] = useState('')
+  const [measurementMode, setMeasurementMode] = useState<string>(() => pick('measurementMode', context.measurement ? 'reference' : 'new'))
+  const [examinations, setExaminations] = useState<Examination[]>(() => pick('examinations', []))
+  const [examIds, setExamIds] = useState<number[]>(() => pick('examIds', latestExaminations(context.examinations, today).map(e => e.id)))
+  const [judgeKey, setJudgeKey] = useState<string>(() => pick('judgeKey', ''))
   const [result, setResult] = useState<ClinicalV03Result | null>(null)
   const [error, setError] = useState('')
   const [issueOpen, setIssueOpen] = useState(false)
@@ -95,6 +139,16 @@ function ClinicalForm({patient, context, today, onCommitted}: {
   const refreshed = useRef('')
   const objectiveSignature = useRef('')
   const signature = JSON.stringify([v, medications, complete, anchors, measurementMode, examinations, examIds, judgeKey])
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(draftKey(patient.id, patient.current_state), JSON.stringify({
+        revision: context.patient_revision, v, holds, interventions, anchors, safety, changes, risks, constraints,
+        medications, complete, noMedicationConfirmed, reconciled, measurementMode, examinations, examIds, judgeKey,
+      }))
+    } catch {
+      // 存储不可用时仅失去草稿保护，不影响保存
+    }
+  }, [patient.id, patient.current_state, context.patient_revision, v, holds, interventions, anchors, safety, changes, risks, constraints, medications, complete, noMedicationConfirmed, reconciled, measurementMode, examinations, examIds, judgeKey])
   useEffect(() => { if (result?.objective_met && objectiveSignature.current !== signature) setResult(null) }, [signature, result?.objective_met])
 
   const selectedExams = [...context.examinations.filter(e => examIds.includes(e.id)).map(e => e.data), ...examinations]
@@ -155,6 +209,7 @@ function ClinicalForm({patient, context, today, onCommitted}: {
       setResult(response)
       revision.current = response.patient_revision
       if (response.objective_met) objectiveSignature.current = signature
+      clearDraft(patient.id, patient.current_state)
       onCommitted(Boolean(response.objective_met), response.patient_revision, response)
     } catch (e) {complain(e instanceof ApiError ? e.message : '保存失败，请重试。')} finally {setSubmitting(false)}
   }

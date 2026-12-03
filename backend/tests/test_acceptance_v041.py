@@ -1,4 +1,4 @@
-"""0.4.1日期权限与既有数据兼容；只使用隔离库，不更改真实运行数据。"""
+"""旧版日期权限与既有数据兼容；只使用隔离库，不更改真实运行数据。"""
 import json
 from datetime import date
 from uuid import uuid4

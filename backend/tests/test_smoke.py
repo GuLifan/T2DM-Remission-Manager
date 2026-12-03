@@ -8,8 +8,6 @@
     2. 五张核心表已由迁移创建；
     3. SQLite 外键约束已启用（事件必须挂在真实患者与账号上）。
 
-修改历史：
-    - 2026-09-20  v1.0  M1 初始实现
 """
 
 from __future__ import annotations
@@ -28,7 +26,7 @@ def test_health_ok(client) -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["version"] == "0.4.3"
+    assert body["version"] == "v1.0-Alpha"
 
 
 def test_schema_created_by_migration(client, db_session) -> None:

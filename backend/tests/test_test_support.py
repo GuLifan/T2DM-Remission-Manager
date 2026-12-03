@@ -3,8 +3,6 @@
 所属层级：后端接口测试
 功能说明：验证第一批测试能力的三重守卫、账号级模拟日期、测试患者自动标记与 debug 事件审计。
 
-修改历史：
-    - 2026-09-24  v1.0  第一批测试可用性回归测试
 """
 
 from __future__ import annotations
@@ -161,8 +159,10 @@ def test_real_patient_is_blocked_from_debug_and_simulated_date_writes(
     )
     assert set_date.status_code == 200
     clinical_write = client.post(
-        f"/api/patients/{patient.id}/reopen",
+        f"/api/patients/{patient.id}/clinical-v03/supplemental-decision",
         headers=enabled_test_account["headers"],
+        json={"clinical_contract_version": "v0.3", "request_id": f"real-{uuid4().hex}", "expected_revision": patient.clinical_revision,
+              "transition_id": "P01", "doctor_confirmed": True, "reason": "条件改变，重新发起", "evidence_summary": "虚构资料复核"},
     )
     assert clinical_write.status_code == 403
     assert clinical_write.json()["code"] == "TEST_PATIENT_REQUIRED"

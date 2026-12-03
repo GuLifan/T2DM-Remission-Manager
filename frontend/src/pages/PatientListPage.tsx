@@ -1,5 +1,6 @@
 /** 患者工作台：个人进度、归档记录、场景创建及重置。 */
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
 import { domainApi, patientApi, referenceApi, testSupportApi } from '../api/endpoints'
 import { ConfirmDialog, DateControl, EmptyState, ErrorBanner, FieldRow, LoadingBlock, PageHeader, StatusBadge, YearMonthInput } from '../components'
@@ -12,6 +13,7 @@ export function dueState(patient: Patient, today: string): 'overdue' | 'today' |
   return patient.next_review_date < today ? 'overdue' : patient.next_review_date === today ? 'today' : 'future'
 }
 export default function PatientListPage({currentUser, onOpenPatient, onLogout}: Props) {
+  const navigate = useNavigate()
   const patients = useAsync((signal) => patientApi.list(signal), [])
   const states = useAsync((signal) => domainApi.states(signal), [])
   const context = useAsync((signal) => testSupportApi.context(signal), [])
@@ -51,11 +53,11 @@ export default function PatientListPage({currentUser, onOpenPatient, onLogout}: 
   }
   return <div className="page">
     <PageHeader title="患者工作台" context={`当前账号：${currentUser.display_name}`} dateControl={<DateControl compact editable={currentUser.role === 'admin'} onDateChanged={context.reload} />} actions={<>
-      {currentUser.role === 'admin' ? <a className="btn btn--text" href="/admin">账号管理</a> : null}
+      {currentUser.role === 'admin' ? <button type="button" className="btn btn--text" onClick={() => navigate('/admin')}>账号管理</button> : null}
       <button className="btn btn--text" onClick={onLogout}>退出登录</button>
     </>} />
     <p>新建患者后，从预评估开始管理；请按实际日期记录检查、用药及随访情况。</p>
-    <a href="/guide" className="btn btn--text">使用指南</a>
+    <button type="button" className="btn btn--text" onClick={() => navigate('/guide')}>使用指南</button>
     {error || patients.error ? <ErrorBanner message={error || patients.error || ''} /> : null}
     <section className="card stack">
       <div className="page__actions">

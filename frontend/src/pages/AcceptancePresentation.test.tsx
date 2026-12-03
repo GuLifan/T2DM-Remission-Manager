@@ -1,5 +1,6 @@
 /** 验收界面权限与历史原值兼容；不以文案清洗修改临床资料。 */
 import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, it, vi } from 'vitest'
 import { DateControl } from '../components'
 import { patientNumber } from '../presentation'
@@ -52,7 +53,7 @@ it('历史来源显示映射不清洗医生自由文本，编号由患者ID稳�
 })
 
 it('公开使用指南保留临床确认与归档说明，采用完整业务文案', () => {
-  const {container} = render(<GuidePage />)
+  const {container} = render(<MemoryRouter><GuidePage /></MemoryRouter>)
   expect(screen.getByRole('heading', {name: 'ETMMS 使用指南'})).toBeInTheDocument()
   expect(screen.getByRole('heading', {name: '归档并新建'})).toBeInTheDocument()
   expect(container.textContent).not.toMatch(/虚拟|虚构|模拟|测试|demo/i)

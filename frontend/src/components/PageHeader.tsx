@@ -5,8 +5,6 @@
  *   页头不承载流程进度——流程进度只在左侧导航表达（UI.md 4.1/4.2 硬约束：
  *   禁止同一语义出现两套导航）。
  *
- * 修改历史：
- *   - 2026-09-20  v1.0  M1 初始实现
  */
 
 interface PageHeaderProps {
@@ -24,7 +22,7 @@ export default function PageHeader({ title, context, actions, dateControl }: Pag
   return (
     <header className="page-header">
       <div className="page-header__titles">
-        <span className="page-header__title">{title}</span>
+        <h1 className="page-header__title">{title}</h1>
         {context ? <span className="page-header__context">{context}</span> : null}
         {dateControl ? <div className="page-header__date">{dateControl}</div> : null}
       </div>

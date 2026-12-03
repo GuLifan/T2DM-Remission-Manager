@@ -8,8 +8,6 @@
     - Settings：配置模型（可用 ETMMS_ 前缀的环境变量覆盖）。
     - get_settings()：带缓存的配置获取入口。
 
-修改历史：
-    - 2026-09-20  v1.0  M1 初始实现
 """
 
 from __future__ import annotations

@@ -3,8 +3,6 @@
 所属层级：数据模型层（models）
 功能说明：应用元数据表（键值），用于记录数据库初始化时间、当前 schema 版本等。
 
-修改历史：
-    - 2026-09-20  v1.0  M1 初始实现
 """
 
 from __future__ import annotations

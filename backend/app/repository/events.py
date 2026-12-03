@@ -4,10 +4,8 @@
 功能说明：临床事件流水的读写。
 
 **核心约束：事件只增不改**——本模块刻意不提供任何 update/delete 接口。
-修改历史只能通过新增事件表达，这是临床可追溯性的基础（`_SPEC/07` 4.3）。
+修改历史只能通过新增事件表达，这是临床可追溯性的基础。
 
-修改历史：
-    - 2026-09-20  v1.0  M2 初始实现
 """
 
 from __future__ import annotations
@@ -75,7 +73,7 @@ def count_events(db: Session, patient_id: int) -> int:
 
 
 def list_events(db: Session, patient_id: int, *, limit: int = 50, offset: int = 0) -> list[Event]:
-    """按时间倒序分页查询事件（V0.1 无分页，事件表变大后会拖慢查询）。"""
+    """按时间倒序分页查询事件（早期版本 无分页，事件表变大后会拖慢查询）。"""
     statement = (
         select(Event)
         .where(Event.patient_id == patient_id)

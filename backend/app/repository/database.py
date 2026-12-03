@@ -8,8 +8,6 @@
     - 启用外键约束：SQLite 默认关闭，必须显式打开（事件必须挂在真实患者与账号上）。
     - 不使用 Base.metadata.create_all 改结构；表结构一律由 Alembic 迁移管理。
 
-修改历史：
-    - 2026-09-20  v1.0  M1 初始实现
 """
 
 from __future__ import annotations

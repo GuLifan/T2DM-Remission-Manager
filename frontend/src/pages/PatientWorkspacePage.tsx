@@ -6,13 +6,11 @@ import { eventText, patientNumber } from '../presentation'
  *
  * 设计要点（对应 UI.md 第 4 节）：
  *   - **全应用只有一套流程导航**（左侧），页头不放横向步骤条；
- *   - 已完成环节**可点击回看**（修复 V0.1 "已完成项被禁用、医生无法回看"的缺陷），
+ *   - 已完成环节**可点击回看**（修复 早期版本 "已完成项被禁用、医生无法回看"的缺陷），
  *     回看以只读方式展示该环节的事件记录；
  *   - 未到达环节置灰禁用并说明原因；
  *   - 页头不显示状态代码，只用自然语言表达当前阶段。
  *
- * 修改历史：
- *   - 2026-09-20  v1.0  M5 初始实现
  */
 
 import { useMemo, useState } from 'react'
@@ -29,18 +27,10 @@ import {
   PermissionNotice,
   SideNav,
   StatusBadge,
-  TaskPanel,
 } from '../components'
 import type { NavItem } from '../components'
 import { useAsync } from '../hooks/useAsync'
 import type { EventOut, FlowUnitOut, Patient, UserOut } from '../types'
-import FullAssessmentPage from './flow/FullAssessmentPage'
-import ObservationPage from './flow/ObservationPage'
-import PhaseReviewPage from './flow/PhaseReviewPage'
-import PostRemissionPage from './flow/PostRemissionPage'
-import PreAssessmentPage from './flow/PreAssessmentPage'
-import RemissionJudgePage from './flow/RemissionJudgePage'
-import { ClosedPathPage, RegularCarePage } from './flow/SimplePages'
 import ClinicalPage from './clinical/ClinicalPage'
 import HistoryDetail from './clinical/HistoryDetail'
 import RecordCorrections from './clinical/RecordCorrections'
@@ -50,19 +40,6 @@ interface WorkspaceProps {
   currentUser: UserOut
   /** 返回患者列表 */
   onBack: () => void
-}
-
-/** 各状态的当前任务说明；只解释页面任务，不承载临床规则。 */
-const TASK_DESCRIPTIONS: Record<string, string> = {
-  ST00: '核对患者当前情况；条件或意愿变化时，可发起 60 秒缓解预评估。',
-  ST10: '完成核心问题核对，由医生决定进入完整评估、暂缓处理或当前不启动。',
-  ST20: '完成一次性完整评估，并由医生确认当前阶段、主要目标与干预组合。',
-  ST31: '复评安全性、阶段指标与治疗变化，由医生决定下一步管理。',
-  ST32: '复评安全性、阶段指标与治疗变化，由医生决定下一步管理。',
-  ST40: '查看观察期时间锚点；到达最早日期后再进入缓解判定。',
-  ST50: '先核对客观条件，再由医生确认是否形成 2 型糖尿病缓解结论。',
-  ST60: '完成缓解后复评，识别维持、风险变化、不可评价或缓解终止。',
-  ST99: '本患者的 T2DM 缓解路径已关闭，仅保留历史记录供追溯。',
 }
 
 /** 患者工作台。 */
@@ -124,38 +101,23 @@ export default function PatientWorkspacePage({ patientId, currentUser, onBack }:
     )
   }
 
-  /** 按当前状态渲染对应流程页面。 */
+  /** 按当前状态渲染唯一的临床工作区（单轨）。 */
   function renderCurrentStep(loaded: Patient) {
-    const props = {
-      patient: loaded,
-      eventCount: events.data?.total ?? 0,
-      onUpdated: () => { patient.reload(); events.reload() },
+    if (loaded.clinical_contract_version !== 'v0.3') {
+      return (
+        <ErrorBanner message="该病例采用旧版流程资料，请由管理员核对后再继续。" />
+      )
     }
-    if (loaded.clinical_contract_version === 'v0.3') {
-      return <ClinicalPage key={`${loaded.id}:${loaded.current_state}`} patient={loaded} onUpdated={props.onUpdated} />
-    }
-    switch (loaded.current_state) {
-      case 'ST00':
-        return <RegularCarePage {...props} />
-      case 'ST10':
-        return <PreAssessmentPage {...props} />
-      case 'ST20':
-        return <FullAssessmentPage {...props} />
-      case 'ST31':
-      case 'ST32':
-        return <PhaseReviewPage {...props} />
-      case 'ST40':
-        return <ObservationPage {...props} />
-      case 'ST50':
-        return <RemissionJudgePage {...props} />
-      case 'ST60':
-        return <PostRemissionPage {...props} />
-      case 'ST99':
-        return <ClosedPathPage {...props} />
-      default:
-        // 未知状态不泄漏状态代码（V0.1 的 L2 缺陷）
-        return <ErrorBanner message="当前流程状态无法识别，请联系系统维护人员。" />
-    }
+    return (
+      <ClinicalPage
+        key={`${loaded.id}:${loaded.current_state}`}
+        patient={loaded}
+        onUpdated={() => {
+          patient.reload()
+          events.reload()
+        }}
+      />
+    )
   }
 
   if (patient.loading && !patient.data) return <LoadingBlock message="正在读取患者信息…" />
@@ -242,13 +204,6 @@ export default function PatientWorkspacePage({ patientId, currentUser, onBack }:
                   onSaved={() => patient.reload()}
                 />
               </fieldset>
-            ) : !viewUnitKey && loaded.clinical_contract_version !== 'v0.3' ? (
-              <TaskPanel
-                title={currentStateName}
-                description={TASK_DESCRIPTIONS[loaded.current_state] ?? '请完成当前环节要求。'}
-              >
-                {'请按当前环节要求完成记录。'}
-              </TaskPanel>
             ) : null}
 
             {loaded.profile_complete === false ? null : viewUnitKey ? (

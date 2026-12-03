@@ -1,4 +1,4 @@
-"""制作完整Sealos源码/页面分发，白名单排除私有配置、病例和依赖目录。"""
+"""制作完整 Sealos 源码/页面分发，白名单排除私有配置、病例和依赖目录。"""
 
 from __future__ import annotations
 
@@ -6,15 +6,26 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import zipfile
 from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+VERSION_PATTERN = re.compile(r'__version__\s*=\s*"([^"]+)"')
 
 
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def release_version() -> str:
+    """应用版本以 backend/app/__init__.py 的 __version__ 为唯一来源。"""
+    source = (ROOT / "backend/app/__init__.py").read_text(encoding="utf-8-sig")
+    match = VERSION_PATTERN.search(source)
+    if match is None:
+        raise ValueError("未找到应用版本 / Missing application version")
+    return match.group(1)
 
 
 def collect() -> dict[str, bytes]:
@@ -42,22 +53,17 @@ def collect() -> dict[str, bytes]:
             files[path.relative_to(ROOT).as_posix()] = path.read_bytes()
     for name in [
         "README.md",
-        "SECURITY.md",
         "start.sh",
         "entrypoint.sh",
-        "_SPEC/CURRENT_SPEC.md",
         "scripts/setup.sh",
         "scripts/demo_service.py",
         "scripts/replace_deployment.py",
-        "docs/DEPLOY_SEALOS.md",
-        "docs/FRESH_INSTALL.md",
-        "docs/USER_GUIDE.md",
-        "docs/EVIDENCE.md",
-        "docs/VALIDATION.md",
         "resources/evidence/README.md",
         "resources/evidence/manifest.json",
     ]:
         path = ROOT / name
+        if not path.is_file():
+            raise ValueError(f"缺少发布文件 / Missing release file: {name}")
         if path.is_symlink():
             raise ValueError("发布文件不允许符号链接 / Symlink file")
         files[name] = path.read_bytes()
@@ -65,7 +71,7 @@ def collect() -> dict[str, bytes]:
 
 
 def build(output: Path) -> Path:
-    version = json.loads((ROOT / "frontend/package.json").read_text(encoding="utf-8"))["version"]
+    version = release_version()
     files = collect()
     manifest = {
         "format": "etmms-complete-release-1",
@@ -77,12 +83,12 @@ def build(output: Path) -> Path:
     }
     files["release-manifest.json"] = (json.dumps(manifest, ensure_ascii=False, indent=2) + "\n").encode()
     output.mkdir(parents=True, exist_ok=True)
-    archive = output / f"ETMMS-v{version}-sealos-full-{date.today():%Y%m%d}.zip"
+    archive = output / f"ETMMS-{version}-sealos-full-{date.today():%Y%m%d}.zip"
     if archive.exists():
         raise ValueError("目标ZIP已存在，请选择新输出目录 / Choose a new output directory")
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for name, content in sorted(files.items()):
-            info = zipfile.ZipInfo(f"ETMMS-v{version}/{name}")
+            info = zipfile.ZipInfo(f"ETMMS-{version}/{name}")
             info.compress_type = zipfile.ZIP_DEFLATED
             info.external_attr = (0o100755 if name.endswith(".sh") else 0o100644) << 16
             z.writestr(info, content)

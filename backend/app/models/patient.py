@@ -2,10 +2,8 @@
 模块名称：patient.py
 所属层级：数据模型层（models）
 功能说明：患者档案模型，承载当前状态、阶段与观察期时间锚点。
-          字段含义与 `_SPEC/04_字段与输出模板` 的 F 编号对应关系见字段注释。
+          字段含义与 临床流程约定_字段与输出模板` 的 F 编号对应关系见字段注释。
 
-修改历史：
-    - 2026-09-20  v1.0  M1 初始实现
 """
 
 from __future__ import annotations
@@ -73,7 +71,7 @@ class Patient(Base):
 
     # v0.3迁移只添加工程事实，不推断/撤销既往临床结论。
     # 未接入新流程前仍是v1.0；旧ST40/ST60由迁移显式标记待核对。
-    clinical_contract_version: Mapped[str] = mapped_column(String(16), default="v1.0")
+    clinical_contract_version: Mapped[str] = mapped_column(String(16), default="v0.3")
     clinical_revision: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     observation_status: Mapped[str] = mapped_column(String(32), default="none")
     observation_cycle: Mapped[int] = mapped_column(Integer, default=0)
