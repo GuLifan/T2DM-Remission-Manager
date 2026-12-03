@@ -66,7 +66,7 @@ def checked_roots(project, release):
 
 def verify_release(release):
     manifest = json.loads((release / "release-manifest.json").read_text(encoding="utf-8"))
-    if manifest.get("version") != "v1.0-Alpha" or version(release) != "v1.0-Alpha":
+    if manifest.get("version") != "0.4.4" or version(release) != "0.4.4":
         raise ReplacementError("发布包版本不匹配 / Release version mismatch")
     expected = set()
     for name, expected_hash in manifest["files"].items():

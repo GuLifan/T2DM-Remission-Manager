@@ -169,7 +169,7 @@ wheels = [
 
 [[package]]
 name = "etmms-backend"
-version = "1.0.0a0"
+version = "0.4.4"
 source = { editable = "." }
 dependencies = [
     { name = "alembic" },

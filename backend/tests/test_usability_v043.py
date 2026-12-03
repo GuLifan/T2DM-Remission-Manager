@@ -1,4 +1,4 @@
-"""v1.0-Alpha独立API反例：移除留史、显式无药、停药不可绕过和日期边界。"""
+"""0.4.4独立API反例：移除留史、显式无药、停药不可绕过和日期边界。"""
 
 import json
 from datetime import date

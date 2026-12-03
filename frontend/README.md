@@ -1,4 +1,4 @@
-# ETMMS v1.0-Alpha · 前端
+# ETMMS 0.4.4 · 前端
 
 React 19 + TypeScript + Vite 8。使用 Node.js 22.12+ 与现有锁文件。
 

@@ -1,4 +1,4 @@
-# ETMMS v1.0-Alpha · 后端
+# ETMMS 0.4.4 · 后端
 
 Python 3.13 + FastAPI + SQLAlchemy 2.0 + Alembic + SQLite（WAL）。应用源码、迁移与隔离回归测试均在本目录。
 
@@ -14,4 +14,4 @@ uv run --no-sync pytest
 
 ## 兼容标识
 
-临床契约 `v0.3`、输入资料 `v0.4` 与数据库 head `d04data001` 属于既有数据的兼容层，不随应用版本 `v1.0-Alpha` 改变。
+临床契约 `v0.3`、输入资料 `v0.4` 与数据库 head `d04data001` 属于既有数据的兼容层，不随应用版本 `0.4.4` 改变。

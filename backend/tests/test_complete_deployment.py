@@ -19,7 +19,7 @@ def manifest(release):
     tool.write_json(
         release / "release-manifest.json",
         {
-            "version": "v1.0-Alpha",
+            "version": "0.4.4",
             "files": {
                 p.relative_to(release).as_posix(): tool.digest(p)
                 for p in release.rglob("*")
@@ -33,8 +33,8 @@ def manifest(release):
 def tree(tmp_path, request, monkeypatch):
     monkeypatch.delenv("ETMMS_DATA_DIR", raising=False)
     monkeypatch.delenv("ETMMS_DB_FILENAME", raising=False)
-    old, release = tmp_path / "ETMMS-live", tmp_path / "ETMMS-v1.0-Alpha"
-    for folder, version in [(old, "旧版"), (release, "v1.0-Alpha")]:
+    old, release = tmp_path / "ETMMS-live", tmp_path / "ETMMS-0.4.4"
+    for folder, version in [(old, "旧版"), (release, "0.4.4")]:
         (folder / "backend/app").mkdir(parents=True)
         (folder / "backend/app/__init__.py").write_text(f'__version__="{version}"\n', encoding="utf-8")
         (folder / "backend/pyproject.toml").write_text('[project]\nrequires-python=">=3.13"\ndependencies=[]\n', encoding="utf-8")
@@ -68,9 +68,9 @@ def test_full_replacement_removes_old_files_and_preserves_runtime_and_later_reco
     assert tool.replace(old, release, port=0, dry_run=True) is None
     assert not (old.parent / ".etmms-backups").exists()
     backup = tool.replace(old, release, port=0)
-    assert tool.version(old) == "v1.0-Alpha"
+    assert tool.version(old) == "0.4.4"
     assert not (old / "old-update.md").exists() and not (old / "frontend/dist/obsolete.js").exists()
-    assert (old / "resources/evidence/README.md").read_text() == "v1.0-Alpha"
+    assert (old / "resources/evidence/README.md").read_text() == "0.4.4"
     assert (old / "resources/evidence/original.pdf").read_bytes() == b"private-original"
     assert tool.runtime_info(old)["hashes"] == original
     assert (old / "backend/.venv/bin/python").read_text() == "installed environment sentinel"

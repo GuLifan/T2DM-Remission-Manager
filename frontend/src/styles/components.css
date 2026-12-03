@@ -863,7 +863,7 @@
   font-size: var(--etmms-text-caption);
 }
 
-/* v1.0-Alpha：左侧日期和可访问提示；长中文结果不得撑出窄视口。 */
+/* 0.4.4：左侧日期和可访问提示；长中文结果不得撑出窄视口。 */
 .page-header__date { margin-top: var(--etmms-space-1); }
 .page-header__date .date-control { padding-left: 0; }
 .notice-dialog__scrim { z-index: 40; }
